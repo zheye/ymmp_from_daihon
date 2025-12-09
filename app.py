@@ -181,6 +181,24 @@ if is_ready and uploaded_csv:
                 
             source_items = timelines[0].get('Items', [])
             
+            # 画像カラムの動的検出（「～画像」で終わるカラムを検出）
+            all_image_columns = [col for col in df.columns if col.endswith('画像')]
+            
+            # キャラ画像を最前面に配置し、その他はCSV列順で並べる
+            image_columns = []
+            if 'キャラ画像' in all_image_columns:
+                image_columns.append('キャラ画像')
+                # キャラ画像以外を元の順序で追加
+                image_columns.extend([col for col in all_image_columns if col != 'キャラ画像'])
+            else:
+                image_columns = all_image_columns
+            
+            # レイヤー番号の計算（画像数に応じて動的に調整）
+            num_image_layers = len(image_columns)
+            audio_layer = 1 + num_image_layers
+            video_layer = 2 + num_image_layers
+            text_layer = 3 + num_image_layers
+            
             templates = {'Voice': {}, 'Image': None, 'Audio': None, 'Video': None, 'Text': None}
             
             for item in source_items:
@@ -245,20 +263,23 @@ if is_ready and uploaded_csv:
                         if 'IsWaveformEnabled' in item: del item['IsWaveformEnabled']
                         new_items.append(item)
 
-                if img_p and img_p != 'nan' and templates['Image']:
-                    item = copy.deepcopy(templates['Image'])
-                    item['Frame'] = current_frame
-                    item['Length'] = length
-                    item['FilePath'] = img_p.replace('"', '').replace('\\', '/')
-                    item['Layer'] = 1
-                    new_items.append(item)
+                # 検出されたすべての画像カラムを処理
+                for idx, img_col in enumerate(image_columns):
+                    img_p = str(row.get(img_col, '')).strip()
+                    if img_p and img_p != 'nan' and templates['Image']:
+                        item = copy.deepcopy(templates['Image'])
+                        item['Frame'] = current_frame
+                        item['Length'] = length
+                        item['FilePath'] = img_p.replace('"', '').replace('\\', '/')
+                        item['Layer'] = 1 + idx  # 画像の順序に応じてレイヤーを割り当て
+                        new_items.append(item)
                 
                 if se_p and se_p != 'nan' and templates['Audio']:
                     item = copy.deepcopy(templates['Audio'])
                     item['Frame'] = current_frame
                     item['Length'] = length
                     item['FilePath'] = se_p.replace('"', '').replace('\\', '/')
-                    item['Layer'] = 2
+                    item['Layer'] = audio_layer
                     new_items.append(item)
 
                 if vid_p and vid_p != 'nan' and templates['Video']:
@@ -266,7 +287,7 @@ if is_ready and uploaded_csv:
                     item['Frame'] = current_frame
                     item['Length'] = length
                     item['FilePath'] = vid_p.replace('"', '').replace('\\', '/')
-                    item['Layer'] = 3
+                    item['Layer'] = video_layer
                     item['IsLooped'] = True
                     item['X'] = {"Values": [{"Value": 0.0}]}
                     item['Opacity'] = {"Values": [{"Value": 100.0}]}
@@ -277,7 +298,7 @@ if is_ready and uploaded_csv:
                     item['Frame'] = current_frame
                     item['Length'] = length
                     item['Text'] = txt_c
-                    item['Layer'] = 4
+                    item['Layer'] = text_layer
                     new_items.append(item)
 
                 current_frame += length
