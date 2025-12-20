@@ -235,6 +235,7 @@ if is_ready and uploaded_csv:
                 }
 
             new_items = []
+            script_data = []  # セリフCSV用のデータ
             current_frame = 0
             total_rows = len(df)
 
@@ -251,6 +252,13 @@ if is_ready and uploaded_csv:
                 txt_c = str(row.get('テキスト', '')).strip()
 
                 if serif == 'nan': serif = ""
+                
+                # セリフCSV用のデータ収集
+                if serif:
+                    script_data.append({
+                        'キャラクター名': cname,
+                        'セリフ': serif
+                    })
                 
                 # APIで長さを計算
                 length = len(serif) * 15 + 30 if serif else 60
@@ -345,16 +353,33 @@ if is_ready and uploaded_csv:
             # 容量対策のため separators を指定して圧縮
             result_json = json.dumps(full_data, ensure_ascii=False, separators=(',', ':'))
             
+            # セリフCSVの生成
+            script_df = pd.DataFrame(script_data)
+            script_csv = script_df.to_csv(index=False, encoding='utf-8-sig')
+            
             progress_bar.progress(100)
             status_text.text("✅ 生成完了！")
             st.success(f"全 {len(new_items)} アイテムの生成が完了しました。")
             
-            st.download_button(
-                label="💾 .ymmpファイルをダウンロード",
-                data=result_json,
-                file_name=f"{os.path.splitext(uploaded_csv.name)[0]}_output.ymmp",
-                mime="application/json"
-            )
+            # 2つのダウンロードボタンを横並びで配置
+            base_name = os.path.splitext(uploaded_csv.name)[0]
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                st.download_button(
+                    label="💾 .ymmpファイルをダウンロード",
+                    data=result_json,
+                    file_name=f"{base_name}_output.ymmp",
+                    mime="application/json"
+                )
+            
+            with col2:
+                st.download_button(
+                    label="📄 セリフCSVをダウンロード",
+                    data=script_csv,
+                    file_name=f"{base_name}_script.csv",
+                    mime="text/csv"
+                )
 
         except Exception as e:
             st.error(f"エラーが発生しました: {e}")
