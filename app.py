@@ -355,7 +355,7 @@ if is_ready and uploaded_csv:
             
             # セリフCSVの生成
             script_df = pd.DataFrame(script_data)
-            script_csv = script_df.to_csv(index=False, encoding='utf-8-sig')
+            script_csv = script_df.to_csv(index=False, header=False, encoding='utf-8')
             
             progress_bar.progress(100)
             status_text.text("✅ 生成完了！")
