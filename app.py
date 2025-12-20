@@ -281,12 +281,12 @@ if is_ready and uploaded_csv:
 
                 # 検出されたすべての画像カラムを処理
                 for idx, img_col in enumerate(image_columns):
-                    img_p = str(row.get(img_col, '')).strip()
-                    if img_p and img_p != 'nan' and templates['Image']:
+                    img_path = str(row.get(img_col, '')).strip()
+                    if img_path and img_path != 'nan' and templates['Image']:
                         item = copy.deepcopy(templates['Image'])
                         item['Frame'] = current_frame
                         item['Length'] = length
-                        item['FilePath'] = img_p.replace('"', '').replace('\\', '/')
+                        item['FilePath'] = img_path.replace('"', '').replace('\\', '/')
                         item['Layer'] = 1 + idx  # 画像の順序に応じてレイヤーを割り当て
                         
                         # 位置と拡大率の設定を適用
