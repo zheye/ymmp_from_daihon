@@ -38,6 +38,22 @@ CHAR_SETTINGS = {
     }
 }
 
+# 画像位置・拡大率設定
+# キャラクター画像の設定（キャラクター名でマッチング）
+CHAR_IMAGE_SETTINGS = {
+    "しお君": {"x": -836.0, "y": 416.0, "zoom": 23.9},
+    "しお": {"x": -836.0, "y": 416.0, "zoom": 23.9},
+    "ぬりー様": {"x": 836.0, "y": 416.0, "zoom": 23.9},
+}
+
+# その他の画像の設定（カラム名でマッチング）
+IMAGE_COLUMN_SETTINGS = {
+    "地図画像": {"x": 0.0, "y": -110.0, "zoom": 79.1},
+    "検索画像": {"x": 432.0, "y": 0.0, "zoom": 100.0},
+    "生成画像": {"x": 432.0, "y": 0.0, "zoom": 100.0},
+    "情報パネル画像": {"x": 578.0, "y": -353.0, "zoom": 100.0},
+}
+
 # ==========================================
 # ロジック関数群
 # ==========================================
@@ -272,6 +288,26 @@ if is_ready and uploaded_csv:
                         item['Length'] = length
                         item['FilePath'] = img_p.replace('"', '').replace('\\', '/')
                         item['Layer'] = 1 + idx  # 画像の順序に応じてレイヤーを割り当て
+                        
+                        # 位置と拡大率の設定を適用
+                        settings = None
+                        
+                        # キャラ画像の場合、キャラクター名でマッチング
+                        if img_col == 'キャラ画像':
+                            for char_key in CHAR_IMAGE_SETTINGS:
+                                if char_key in cname or cname in char_key:
+                                    settings = CHAR_IMAGE_SETTINGS[char_key]
+                                    break
+                        # その他の画像はカラム名でマッチング
+                        elif img_col in IMAGE_COLUMN_SETTINGS:
+                            settings = IMAGE_COLUMN_SETTINGS[img_col]
+                        
+                        # 設定が見つかった場合、X, Y, Zoom を適用
+                        if settings:
+                            item['X'] = {'Values': [{'Value': settings['x']}]}
+                            item['Y'] = {'Values': [{'Value': settings['y']}]}
+                            item['Zoom'] = {'Values': [{'Value': settings['zoom']}]}
+                        
                         new_items.append(item)
                 
                 if se_p and se_p != 'nan' and templates['Audio']:
